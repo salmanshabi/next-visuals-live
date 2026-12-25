@@ -8,7 +8,7 @@ function menuState(open){
  nav.classList.toggle('open',open)
  menu.setAttribute('aria-expanded',String(open))
  menu.setAttribute('aria-label',open?'Close menu':'Open menu')
- if(open)nav.querySelector('a').focus()
+ if(open)nav.querySelector('a').focus({preventScroll:true})
 }
 menu.onclick=()=>menuState(!nav.classList.contains('open'))
 nav.addEventListener('click',()=>menuState(false))
@@ -17,18 +17,16 @@ for(const c of all('.ts-button')){
  const inner=document.createElement('span')
  inner.textContent=c.textContent
  c.replaceChildren(inner)
- c.onpointermove=e=>{
-  if(e.pointerType!=='mouse'||reduced.matches)return
-  const box=c.getBoundingClientRect()
-  inner.style.setProperty('--tx',10*((e.clientX-box.left)/box.width-.5)+'px')
-  inner.style.setProperty('--ty',7*((e.clientY-box.top)/box.height-.5)+'px')
- }
- c.onpointerleave=()=>inner.removeAttribute('style')
 }
 function modal(d){
  menuState(false)
  d.showModal()
- if(!reduced.matches)d.animate([{opacity:0,transform:'translateY(15px)'},{opacity:1,transform:'none'}],{duration:280,easing:ease})
+}
+function revealStep(panel,direction=1){
+ panel.hidden=false
+ if(reduced.matches)return
+ panel.getAnimations().forEach(animation=>animation.cancel())
+ panel.animate([{opacity:.4,transform:'translateX('+direction*14+'px)'},{opacity:1,transform:'none'}],{duration:230,easing:ease})
 }
 for(const b of all('[data-open]'))b.onclick=()=>modal(document.getElementById(b.dataset.open))
 for(const b of all('.close'))b.onclick=()=>b.closest('dialog').close()
@@ -43,11 +41,11 @@ form.onsubmit=e=>{
  const body=[form.need.value,form.goal.value.trim()].join('\n\n')
  $('.result p').textContent=body
  form.hidden=true
- result.hidden=false
+ revealStep(result)
  result.elements.namedItem('name').focus()
  $('#brief').scrollTop=0
 }
-$('#edit').onclick=()=>{result.hidden=true;form.hidden=false;form.goal.focus()}
+$('#edit').onclick=()=>{result.hidden=true;revealStep(form,-1);form.goal.focus()}
 
 function mountEnquiry(panel,sent,brief=false){
  const error=panel.querySelector('.form-error')
@@ -101,7 +99,7 @@ function mountEnquiry(panel,sent,brief=false){
     form.dispatchEvent(new Event('change'))
    }
    panel.hidden=true
-   sent.hidden=false
+   revealStep(sent)
    sent.querySelector('h2').focus()
   }catch{
    error.hidden=false
@@ -118,7 +116,7 @@ function mountEnquiry(panel,sent,brief=false){
  sent.querySelector('button').onclick=()=>{
   sent.hidden=true
   const target=brief?form:panel
-  target.hidden=false
+  revealStep(target,-1)
   target.querySelector('input:not([hidden])').focus()
  }
 }
@@ -232,6 +230,64 @@ function mountServices(){
  })
 }
 
+function mountFan(work,gallery,step){
+ // Deal the prints once, after the hero has released. Deep links and a
+ // restored scroll position should arrive at a ready-to-use gallery.
+ if(!reduced.matches&&!location.hash&&'IntersectionObserver' in window&&work.getBoundingClientRect().top>=innerHeight){
+  gallery.classList.add('stacked')
+  const observer=new IntersectionObserver(entries=>{
+   if(entries.some(entry=>entry.intersectionRatio>=.2))spread()
+  },{threshold:.2})
+  function spread(){
+   gallery.classList.remove('stacked')
+   observer.disconnect()
+   gallery.removeEventListener('focusin',spread)
+   reduced.removeEventListener('change',spread)
+  }
+  observer.observe(gallery.querySelector('[data-position="0"]'))
+  gallery.addEventListener('focusin',spread)
+  reduced.addEventListener('change',spread)
+ }
+
+ // Keep a tap on the original link. Let the browser own vertical pan and
+ // pinch, and only commit a horizontal drag on release.
+ let drag=null,swiped=false
+ gallery.onpointerdown=e=>{
+  if(e.button!==0||!e.isPrimary)return
+  swiped=false
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,limit:Math.min(110,gallery.clientWidth*.15)}
+  e.target.setPointerCapture(e.pointerId)
+ }
+ gallery.onpointermove=e=>{
+  if(!drag||e.pointerId!==drag.id)return
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+  if(!swiped){
+   if(Math.max(Math.abs(dx),Math.abs(dy))<7)return
+   swiped=true
+   if(Math.abs(dx)<Math.abs(dy)*1.25){drag=null;return}
+  }
+  if(reduced.matches)return
+  const pull=Math.tanh(dx/drag.limit)
+  gallery.classList.add('dragging')
+  gallery.style.setProperty('--pull',pull*drag.limit+'px')
+  gallery.style.setProperty('--lean',pull*5+'deg')
+ }
+ function release(e){
+  if(!drag||e.pointerId!==drag.id)return
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+  drag=null
+  gallery.classList.remove('dragging')
+  gallery.style.removeProperty('--pull')
+  gallery.style.removeProperty('--lean')
+  if(e.type==='pointerup'&&Math.abs(dx)>36&&Math.abs(dx)>Math.abs(dy)*1.25){
+   swiped=true
+   step(-Math.sign(dx))
+  }
+ }
+ gallery.onpointerup=gallery.onpointercancel=gallery.onlostpointercapture=release
+ gallery.addEventListener('click',e=>{if(swiped&&e.detail>0)e.preventDefault()})
+}
+
 function mountHome(){
  mountServices()
  const track=$('.sequence'),pin=$('.pin'),opening=$('.Aperture'),work=$('#work')
@@ -242,8 +298,8 @@ function mountHome(){
  const clamp=x=>Math.min(1,Math.max(0,x))
  function smooth(x){x=clamp(x);return x*x*(3-2*x)}
  let range=0,enabled=false,active=0,last=-1,request=0
- function choose(i,announce=true){
-  active=(i+prints.length)%prints.length
+ function choose(step){
+  active=(active+step+prints.length)%prints.length
   prints.forEach((card,j)=>{
    const pos=(j-active+7)%5-2
    card.dataset.position=String(pos)
@@ -251,31 +307,20 @@ function mountHome(){
   })
   const target=prints[active]
   primary.href=cta.href=target.href
-  primary.querySelector('strong').textContent=target.getAttribute('aria-label')
-  primary.querySelector('small').textContent=target.dataset.category
+  const title=primary.querySelector('strong'),category=primary.querySelector('small')
+  const changed=category.textContent!==target.dataset.category
+  title.textContent=target.getAttribute('aria-label')
+  if(changed)category.textContent=target.dataset.category
   $('.legend span').textContent='0'+(active+1)+' / 05'
-  if(announce&&!reduced.matches)primary.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:270,easing:ease})
- }
- $('.prev').onclick=()=>choose(active-1)
- $('.forward').onclick=()=>choose(active+1)
- let origin=null,swipe=false
- gallery.onpointerdown=e=>{
-  if(e.button!==0)return
-  origin={x:e.clientX,y:e.clientY}
-  swipe=false
-  if(e.pointerType==='mouse')e.target.setPointerCapture(e.pointerId)
- }
- gallery.onpointerup=e=>{
-  if(!origin)return
-  const dx=e.clientX-origin.x,dy=e.clientY-origin.y
-  origin=null
-  if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)*1.25){
-   swipe=true
-   choose(active-Math.sign(dx))
+  for(const label of [title,category]){
+   label.getAnimations().forEach(animation=>animation.cancel())
+   if(!step||reduced.matches||(label===category&&!changed))continue
+   label.animate([{opacity:.2,transform:'translateX('+step*18+'px)'},{opacity:1,transform:'none'}],
+    {duration:label===title?330:390,easing:ease})
   }
  }
- gallery.onpointercancel=()=>{origin=null}
- gallery.addEventListener('click',e=>{if(swipe&&e.detail>0){e.preventDefault();swipe=false}})
+ $('.prev').onclick=()=>choose(-1)
+ $('.forward').onclick=()=>choose(1)
  // The inner curve and steps keep their original control points as the outer
  // contours enter the frame. The final proportions use the studio 96 × 100 artwork.
  function shape(left,x,y,dx,dy,edge,offset){
@@ -379,8 +424,8 @@ function mountHome(){
  reduced.addEventListener('change',layout)
  pinSize.addEventListener('change',layout)
  layered.addEventListener('change',layout)
- compact.addEventListener('change',()=>{choose(active,false);layout()})
- choose(0,false)
+ compact.addEventListener('change',()=>{choose(0);layout()})
+ choose(0)
  for(const a of all('a[href="#work"],a[href="#top"]'))a.onclick=e=>{
   if(e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return
   e.preventDefault()
@@ -394,11 +439,12 @@ function mountHome(){
   if(bounds.bottom<innerHeight*.4||bounds.top>innerHeight*.6)return
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
    e.preventDefault()
-   choose(active+(e.key==='ArrowRight'?1:-1))
+   choose(e.key==='ArrowRight'?1:-1)
    if(e.target.closest('.gallery'))prints[active].focus({preventScroll:true})
   }
  })
  layout()
+ mountFan(work,gallery,choose)
  if(location.hash==='#work')go('#work',true)
  window.addEventListener('pageshow',e=>{if(e.persisted){layout();return}if(location.hash==='#work')go('#work',true)})
 }
