@@ -50,13 +50,17 @@ h2{font-size:clamp(48px,6.3vw,136px)}
 h3{font-size:clamp(28px,3.1vw,68px);letter-spacing:-.036em}
 .summary p,.process p{margin-top:1em}.sectiontitle{margin-bottom:4vw}
 .process .ts-button,.contact .ts-button{margin-top:2.2em}
-.clients{color:var(--ink)}
 .process{position:relative;isolation:isolate;overflow:hidden}.process svg{position:absolute;z-index:-1;width:73%;top:-20%;right:-7%;opacity:.56}
 .process p{max-width:42ch;text-wrap:pretty}
 .process ol{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;list-style:none;padding:6vw 0 2vw;font-size:clamp(22px,2.25vw,40px)}
 li small{display:block;font-weight:400;font-size:clamp(16px,1.31vw,25px);margin-top:.6em}
-.clients{padding-block:3vw;justify-content:space-between;background:var(--paper)}
-.clients h2{font-size:clamp(32px,3.4vw,72px)}.clients img{width:14%;mix-blend-mode:multiply}.clients img+img{width:27%}
+.padded.clients{
+ padding:clamp(12px,2vw,22px) max(var(--pad),(100% - 960px)/2);
+ justify-content:space-between;gap:12px;background:var(--paper);color:var(--ink)
+}
+.clients h2{font-size:clamp(16px,10px + 2vw,30px);line-height:1.1}
+.clients img{width:clamp(52px,10.4vw,90px);height:auto;mix-blend-mode:multiply}
+.clients img+img{width:clamp(86px,17vw,148px)}
 .contact{background:linear-gradient(90deg,#080808c2,transparent),url(assets/horizon.webp) center 70%/cover}.contact a{display:block;width:fit-content;margin-top:2.6em}
 dialog{background:#171716;color:var(--paper);padding:clamp(28px,4vw,70px);border:0;max-width:min(94vw,740px);max-height:92svh;width:100%}
 dialog::backdrop{background:#000b}body:has(dialog[open]){overflow:hidden}
@@ -107,8 +111,7 @@ nav.open{display:grid}nav a,nav button{font-size:25px;padding:15px;text-align:le
 .navbtn{margin-left:auto;margin-right:17px;gap:0;min-height:44px;padding:0;border:0;font-size:15px}.navbtn::after{display:none}.navbtn:hover{background:none;color:inherit}
 .padded{padding-block:66px}
 .summary{display:flex;align-items:start;flex-direction:column;gap:28px}
-.summary{margin-top:28px}.clients{flex-wrap:wrap;gap:14px;padding-block:48px}
-.clients h2{width:100%}.clients img{width:32%}.clients img+img{width:55%}
+.summary{margin-top:28px}
 h2{font-size:min(11vw,64px)}
 .process ol{grid-template-columns:1fr 1fr;gap:30px 18px;margin-block:23px}
 .process svg{width:125%;right:-30%;top:20%}
@@ -300,7 +303,6 @@ header{min-height:47px}
 button,a{touch-action:manipulation}
 button:disabled{opacity:.45}
 .under{width:fit-content}
-.clients img{height:auto}
 .process svg{height:auto}
 .process ol{gap:1.65em}
 .process li small{max-width:23ch;text-wrap:pretty}
