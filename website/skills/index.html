@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#101010">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-er7gXocFx/tO8aAF7SRCOIL6ynvFKrBEcbmyzNOzPzc=' 'sha256-6HzAfrtyibeYUGWgeiPC0LRfbmvOwLgN/RTSBnuQ7Ss='; style-src 'unsafe-inline'; connect-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-mmyo9TASYT2QqTtNvQIlZkAHAXgih+0kVcWKePgwFeQ=' 'sha256-UZYi8ktog1yTXnwS8fVwuSSohOjReKQJNC1NaedIKaA='; style-src 'unsafe-inline'; connect-src 'self'; font-src 'self' data:; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>Team access · NEXT Visuals</title>
 <link rel="icon" href="../assets/favicon.svg">
 <style>
@@ -86,7 +86,7 @@ const clear=()=>{field.value='';reveal(false)};
 window.addEventListener('pagehide',clear,{once:true});
 let payload;
 async function read(){
- const result=await fetch('./data/207c69451f51d469fb3b5e4762249f4c87b764a7.bin',{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+ const result=await fetch('./data/11fae0fdd78cbe31f7b8b064eff6090f6931b189.bin',{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
  if(!result.ok)throw Error();
  return new Uint8Array(await result.arrayBuffer());
 }
